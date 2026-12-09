@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="字符画生成器 — 将文字转换为 ASCII 字符画，支持多种字体、调整大小与颜色。"
+    />
+    <title>字符画生成器 · ASCII Art Generator</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="app-header">
+        <div>
+          <h1>字符画生成器</h1>
+          <p class="subtitle">Text to ASCII Art Generator</p>
+        </div>
+        <button
+          type="button"
+          class="btn about-btn"
+          id="btn-about"
+          aria-haspopup="dialog"
+          aria-controls="about-modal"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          关于
+        </button>
+      </header>
+
+      <main class="layout">
+        <!-- 左侧：控制面板 -->
+        <section class="panel controls" aria-label="控制面板">
+          <div class="field">
+            <label for="input-text">文字内容</label>
+            <textarea
+              id="input-text"
+              rows="3"
+              maxlength="500"
+              spellcheck="false"
+              placeholder="输入要转换的文字…"
+            >Hello World</textarea>
+            <div class="field-meta">
+              <span id="char-count">0 / 500</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-font">字体（Font）</label>
+            <div class="select-wrap">
+              <select id="input-font"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-size">
+              大小
+              <span class="value-badge" id="size-value">16px</span>
+            </label>
+            <input
+              type="range"
+              id="input-size"
+              min="6"
+              max="120"
+              step="1"
+              value="16"
+            />
+            <div class="range-hints">
+              <button type="button" class="mini-btn" data-size-step="-2">−</button>
+              <button type="button" class="mini-btn" data-size-step="2">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-width">
+              最大宽度
+              <span class="field-note">0 = 不换行</span>
+            </label>
+            <input
+              type="number"
+              id="input-width"
+              min="0"
+              max="10000"
+              step="1"
+              value="0"
+              title="字符画的每行最多字符列数，超过就在该处折行"
+            />
+            <p class="field-hint">
+              限制字符画单行的<strong>字符列数</strong>（不是字号），超出时自动折行；填 0 则一直保持单行。
+            </p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="input-color">文字颜色</label>
+              <div class="color-control">
+                <input type="color" id="input-color" value="#000000" />
+                <input
+                  type="text"
+                  id="input-color-hex"
+                  value="#000000"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label for="input-bg">背景颜色</label>
+              <div class="color-control">
+                <input type="color" id="input-bg" value="#ffffff" />
+                <input
+                  type="text"
+                  id="input-bg-hex"
+                  value="#ffffff"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-copy">复制</button>
+            <button type="button" class="btn" id="btn-download">下载 .txt</button>
+            <button type="button" class="btn" id="btn-png">下载 PNG</button>
+            <button type="button" class="btn ghost" id="btn-reset">重置</button>
+          </div>
+          <p class="field-hint actions-hint">
+            大小与颜色只影响预览和 PNG 图片；.txt 是纯字符，不含字体大小与颜色。
+          </p>
+        </section>
+
+        <!-- 右侧：输出 -->
+        <section class="panel output-panel" aria-label="输出">
+          <div class="output-toolbar">
+            <span id="output-stats" class="output-stats"></span>
+            <div class="toolbar-actions">
+              <button type="button" class="mini-btn" id="btn-zoom-out" title="缩小">−</button>
+              <button type="button" class="mini-btn" id="btn-zoom-in" title="放大">＋</button>
+              <button type="button" class="mini-btn" id="btn-select" title="全选">全选</button>
+            </div>
+          </div>
+          <pre id="output" class="output" spellcheck="false"></pre>
+          <div id="output-empty" class="output-empty" hidden>输入文字后，字符画会显示在这里。</div>
+        </section>
+      </main>
+
+      <!-- 字体预览画廊 -->
+      <section class="panel gallery" aria-label="字体预览">
+        <div class="gallery-head">
+          <h2>所有字体预览</h2>
+          <button type="button" class="btn ghost" id="btn-gallery">
+            展开预览
+          </button>
+        </div>
+        <div id="gallery" class="gallery-grid" hidden></div>
+        <div class="gallery-more" id="gallery-more" hidden>
+          <span id="gallery-count" class="gallery-count"></span>
+          <button type="button" class="btn" id="btn-gallery-more">加载更多</button>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- 回到顶部（仅在字体预览展开且向下滚动后显示） -->
+      <button
+        type="button"
+        id="btn-back-to-top"
+        class="back-to-top"
+        aria-label="回到顶部"
+        title="回到顶部"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5" />
+          <path d="M5 12l7-7 7 7" />
+        </svg>
+        <span>顶部</span>
+      </button>
+    </div>
+
+    <!-- 关于弹窗 -->
+    <div
+      class="modal"
+      id="about-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="about-title"
+      hidden
+    >
+      <div class="modal-backdrop" data-about-close></div>
+      <div class="modal-card" tabindex="-1" role="document">
+        <div class="modal-head">
+          <h2 id="about-title">关于本项目</h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="btn-about-close"
+            aria-label="关闭"
+            data-about-close
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p class="about-lead">
+            一个在浏览器里把普通文字转换成 ASCII 字符画（Text Art）的小工具，
+            内置 332 种 FIGlet 字体，支持自定义大小与颜色。
+            所有计算都在本地完成，不会上传任何内容。
+          </p>
+
+          <section class="about-section">
+            <h3>功能</h3>
+            <ul class="about-list">
+              <li><strong>332 种字体</strong>：内置完整 FIGlet 字体集，下拉即可切换</li>
+              <li><strong>调整大小</strong>：6px ~ 120px 滑块调节，作用于预览与 PNG 导出</li>
+              <li><strong>自定义颜色</strong>：文字颜色（默认黑色）与背景颜色均可选</li>
+              <li><strong>自动换行</strong>：设置最大宽度（字符列数）控制排版</li>
+              <li><strong>字体预览</strong>：展开预览画廊，一键套用任意字体</li>
+              <li><strong>复制 / 下载</strong>：复制纯字符、保存 .txt，或导出带字号颜色的 PNG</li>
+              <li><strong>记忆设置</strong>：参数自动保存在本地，下次打开继续用</li>
+            </ul>
+          </section>
+
+          <section class="about-section">
+            <h3>开发者</h3>
+            <dl class="about-meta">
+              <div>
+                <dt>开发者</dt>
+                <dd>hualong1009</dd>
+              </div>
+              <div>
+                <dt>开发者网站</dt>
+                <dd>
+                  <a
+                    href="https://www.github.com/hualong1009"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >github.com/hualong1009</a
+                  >
+                </dd>
+              </div>
+              <div>
+                <dt>项目仓库</dt>
+                <dd>
+                  <a
+                    href="https://github.com/hualong1009/art-strings"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >github.com/hualong1009/art-strings</a
+                  >
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <p class="about-footnote">
+            技术栈：Vite + figlet · 字体格式为 FIGlet（.flf）· 开源协议：Apache License 2.0
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
